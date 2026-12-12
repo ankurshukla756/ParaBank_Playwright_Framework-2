@@ -7,6 +7,6 @@ export class LoginPage {
     await this.page.locator('input[name="username"]').fill(username);
     await this.page.locator('input[name="password"]').fill(password);
     await this.page.getByRole('button', { name: 'Log In' }).click();
-    await expect(this.page.getByRole('heading', { name: /accounts overview/ })).toBeVisible();
+    await expect(this.page.getByRole('heading', { name: 'Accounts Overview' })).toBeVisible();
   }
 }
