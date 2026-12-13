@@ -1,3 +1,4 @@
+
 name: Playwright Tests
 
 on:
@@ -10,15 +11,23 @@ jobs:
   test:
     timeout-minutes: 30
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+
       - run: npm ci
+
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+
+      - name: Execute Playwright Tests
+        id: playwright-tests
+        run: npx playwright test
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -27,3 +36,15 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 14
+
+      - name: Send Outlook Email Notification
+        if: always() && github.event_name == 'push' && steps.playwright-tests.outcome != 'skipped'
+        run: node utils/sendOutlookNotification.mjs
+        env:
+          OUTLOOK_CLIENT_ID: ${{ secrets.OUTLOOK_CLIENT_ID }}
+          OUTLOOK_REFRESH_TOKEN: ${{ secrets.OUTLOOK_REFRESH_TOKEN }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          TEST_STATUS: ${{ steps.playwright-tests.outcome }}
